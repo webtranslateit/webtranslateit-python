@@ -1,0 +1,5 @@
+# Files the python generator writes that this repository does not keep.
+webtranslateit/__init__.py
+webtranslateit/_generated_README.md
+webtranslateit/_generated/docs/**
+webtranslateit/_generated/test/**

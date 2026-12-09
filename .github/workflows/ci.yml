@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+      - name: Install
+        run: python -m pip install -e '.[dev]'
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check src tests
+      - name: Type check
+        run: mypy
+      - name: Import the generated package with warnings as errors
+        run: python -I -W error::UserWarning -c "import webtranslateit._generated.api, webtranslateit._generated.models, webtranslateit"
+      - name: Test
+        run: python -I -m pytest
+
+  generated-in-sync:
+    name: Generated code matches openapi.yaml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regenerate
+        run: scripts/generate
+      - name: Fail on a diff
+        run: |
+          git add --intent-to-add --all
+          git diff --exit-code --stat
+          git diff --exit-code
